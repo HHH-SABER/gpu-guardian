@@ -1,0 +1,71 @@
+{
+  "gatewayUrl": "http://127.0.0.1:8081",
+  "gatewayPort": 8081,
+  "gatewayStartScript": "",
+  "gatewayKeyword": "gateway.py",
+  "backendPorts": [18081, 18082, 18083, 18084, 18085, 18086, 18087, 18088, 18089],
+  "standalonePorts": [8083, 8085],
+  "standaloneScripts": {
+    "8083": "",
+    "8085": ""
+  },
+  "embeddingPort": 8082,
+  "embeddingStartScript": "",
+  "embeddingKeyword": "embedding_server.py",
+
+  "taskName": "字幕 / GPU 后台任务",
+  "taskBaseDir": "",
+  "taskRunDir": "",
+  "taskCtlScript": "",
+  "taskProcessKeyword": "run_subtitles_gpu.py",
+  "taskHelperKeywords": [
+    "supervise_gpu_run.ps1",
+    "pause_guard.ps1",
+    "watch_gpu_run.ps1",
+    "whisper_ctl.ps1"
+  ],
+  "taskShardRegex": "run_subtitles_gpu\\.py\"?\\s+(\\d+)\\s+(\\d+)",
+  "taskMediaRegex": "",
+  "taskIgnoreDirs": ["_scan", "_tmp"],
+  "taskIgnorePrefixes": [],
+  "taskAdoptedFile": "adopted_online.json",
+  "taskMaxShards": 3,
+
+  "powerRestoreEnabled": false,
+  "powerDefaultWatts": 360,
+  "powerCappedThresholdWatts": 350,
+  "powerTargetFile": "",
+  "powerRestoreTaskName": "",
+
+  "defaultWarmupModel": "",
+  "clientName": "本地 AI 客户端",
+  "protectedProcessNames": [
+    "qq.exe",
+    "wechat.exe",
+    "weixin.exe",
+    "explorer.exe",
+    "msedge.exe",
+    "chrome.exe",
+    "firefox.exe",
+    "steam.exe",
+    "steamwebhelper.exe",
+    "dwm.exe",
+    "shellhost.exe",
+    "systemsettings.exe"
+  ],
+  "protectedCmdKeywords": [],
+  "backendProcessPrefixes": [
+    "strata",
+    "basalt",
+    "llama-server",
+    "ollama_llama_server",
+    "koboldcpp"
+  ],
+  "backendCmdKeywords": [
+    "llama",
+    "vllm",
+    "strata",
+    "basalt"
+  ],
+  "wrapperParentRegex": "run-gateway-service\\.ps1|start-gateway\\.ps1|start-strata-|start-nano-|start-basalt-|strata\\.cmd|run_subtitles_gpu"
+}

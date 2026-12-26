@@ -1,0 +1,15 @@
+# Runtime & local private config
+state/
+dist/
+*.exe
+*.bak
+*.bak_*
+*.log
+*.tmp
+
+# OS / editor artifacts
+.vs/
+.vscode/
+Thumbs.db
+desktop.ini
+*.docx
