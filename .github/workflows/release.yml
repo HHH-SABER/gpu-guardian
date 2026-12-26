@@ -1,0 +1,91 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build and publish (e.g. v2.0.0)'
+        required: true
+        default: 'v2.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        shell: pwsh
+        run: |
+          $tag = if ('${{ github.event_name }}' -eq 'workflow_dispatch') { '${{ inputs.tag }}' } else { '${{ github.ref_name }}' }
+          $version = $tag.TrimStart('v')
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
+          Write-Host "Building tag=$tag version=$version"
+
+      - name: Build EXE and ZIP with built-in csc.exe
+        shell: pwsh
+        run: |
+          .\build.ps1 -MakeZip -Version '${{ steps.ver.outputs.version }}'
+
+      - name: Verify selftest (read-only) and generate SHA256SUMS
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD 'dist\GpuGuardian.exe'
+          $zip = Join-Path $PWD "dist\GpuGuardian-v${{ steps.ver.outputs.version }}-win-x64.zip"
+          Start-Process -FilePath $exe -ArgumentList '--selftest' -Wait
+          $st = Join-Path $PWD 'dist\state\selftest.txt'
+          if (Test-Path $st) {
+            Get-Content -LiteralPath $st -Encoding UTF8
+            Remove-Item -LiteralPath (Join-Path $PWD 'dist\state') -Recurse -Force
+          }
+          $sums = @()
+          foreach ($f in @($exe, $zip)) {
+            $h = (Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash.ToLowerInvariant()
+            $sums += "$h  $(Split-Path -Leaf $f)"
+          }
+          Set-Content -LiteralPath 'dist\SHA256SUMS.txt' -Value $sums -Encoding ASCII
+          Get-Content -LiteralPath 'dist\SHA256SUMS.txt'
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = '${{ steps.ver.outputs.tag }}'
+          $ver = '${{ steps.ver.outputs.version }}'
+          $exe = 'dist\GpuGuardian.exe'
+          $zip = "dist\GpuGuardian-v$ver-win-x64.zip"
+          $sums = 'dist\SHA256SUMS.txt'
+          $notes = @"
+          ## 显存管家 (GPU Guardian) $tag
+
+          - 协议：**GNU GPL-3.0-or-later**
+          - 架构：Windows 10/11 x64（依赖系统自带 .NET Framework 4.x，零第三方依赖）
+          - 构建方式：由 GitHub Actions `windows-latest` 从本仓库源码自动编译发布
+
+          ### 下载说明
+          - **`GpuGuardian-v$ver-win-x64.zip`**：推荐下载（含 `GpuGuardian.exe`、`config.example.json`、`README.md`、`LICENSE`）
+          - **`GpuGuardian.exe`**：单文件程序，解压或下载后可直接双击运行
+          - **`SHA256SUMS.txt`**：文件 SHA-256 校验值
+
+          ### 快速配置
+          无配置即可查看实时显存/功耗曲线并使用 `Ctrl+Alt+F9` 停止常见本地推理进程；如需对接自定义启动脚本、后台任务目录或功耗恢复计划任务，将 `config.example.json` 复制为同级 `state\config.json` 后按需修改即可。
+          "@
+          $notesFile = 'dist\RELEASE_NOTES.md'
+          Set-Content -LiteralPath $notesFile -Value $notes -Encoding UTF8
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $exe $zip $sums --clobber
+            gh release edit $tag --title "GPU Guardian $tag" --notes-file $notesFile
+          } else {
+            gh release create $tag $exe $zip $sums --title "GPU Guardian $tag" --notes-file $notesFile --verify-tag
+          }
